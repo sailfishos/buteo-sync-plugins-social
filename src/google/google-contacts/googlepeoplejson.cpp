@@ -295,7 +295,9 @@ bool GooglePeople::Biography::saveContactDetails(QContact *contact, const QList<
 {
     // Only one biography allowed in a Google contact.
     if (values.isEmpty()) {
-        return true;
+        // The remote person has no value: drop any local one, otherwise a value
+        // deleted locally is saved back when the upsync response is stored.
+        return removeDetails<QContactNote>(contact);
     }
 
     QContactNote detail = contact->detail<QContactNote>();
@@ -331,7 +333,9 @@ bool GooglePeople::Birthday::saveContactDetails(QContact *contact, const QList<B
 {
     // Only one birthday allowed in a Google contact.
     if (values.isEmpty()) {
-        return true;
+        // The remote person has no value: drop any local one, otherwise a value
+        // deleted locally is saved back when the upsync response is stored.
+        return removeDetails<QContactBirthday>(contact);
     }
 
     QContactBirthday detail = contact->detail<QContactBirthday>();
