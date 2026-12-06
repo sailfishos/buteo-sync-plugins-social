@@ -174,6 +174,25 @@ bool shouldAddDetailChanges(const QContactDetail &detail, bool *hasChanges)
     return true;
 }
 
+// For a multi-value field, updateContact replaces the whole remote list with the
+// values sent, so when any of them changed, all the remaining ones must be sent.
+template <typename T>
+bool detailListChanged(const QList<T> &details, bool *hasChanges)
+{
+    for (const T &detail : details) {
+        if (detail.value(QContactDetail__FieldChangeFlags).toInt() != 0) {
+            *hasChanges = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isDeletedDetail(const QContactDetail &detail)
+{
+    return detail.value(QContactDetail__FieldChangeFlags).toInt() & QContactDetail__ChangeFlag_IsDeleted;
+}
+
 }
 
 GooglePeople::Source GooglePeople::Source::fromJsonObject(const QJsonObject &object, bool *)
@@ -252,10 +271,13 @@ QJsonArray GooglePeople::Address::jsonValuesForContact(const QContact &contact, 
 {
     QJsonArray array;
     const QList<QContactAddress> details = contact.details<QContactAddress>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (int i = 0; i < details.count(); ++i) {
         const QContactAddress &detail = details.at(i);
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
 
@@ -423,10 +445,13 @@ QJsonArray GooglePeople::EmailAddress::jsonValuesForContact(const QContact &cont
 {
     QJsonArray array;
     const QList<QContactEmailAddress> details = contact.details<QContactEmailAddress>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (int i = 0; i < details.count(); ++i) {
         const QContactEmailAddress &detail = details.at(i);
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
 
@@ -509,10 +534,13 @@ QJsonArray GooglePeople::Event::jsonValuesForContact(const QContact &contact, bo
 {
     QJsonArray array;
     const QList<QContactAnniversary> details = contact.details<QContactAnniversary>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (int i = 0; i < details.count(); ++i) {
         const QContactAnniversary &detail = details.at(i);
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
 
@@ -717,9 +745,12 @@ QJsonArray GooglePeople::Nickname::jsonValuesForContact(const QContact &contact,
 {
     QJsonArray array;
     const QList<QContactNickname> details = contact.details<QContactNickname>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (const QContactNickname &detail : details) {
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
         QJsonObject nickName;
@@ -762,9 +793,12 @@ QJsonArray GooglePeople::Organization::jsonValuesForContact(const QContact &cont
 {
     QJsonArray array;
     const QList<QContactOrganization> details = contact.details<QContactOrganization>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (const QContactOrganization &detail : details) {
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
         QJsonObject org;
@@ -837,10 +871,13 @@ QJsonArray GooglePeople::PhoneNumber::jsonValuesForContact(const QContact &conta
 {
     QJsonArray array;
     const QList<QContactPhoneNumber> details = contact.details<QContactPhoneNumber>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (int i = 0; i < details.count(); ++i) {
         const QContactPhoneNumber &detail = details.at(i);
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
 
@@ -1051,9 +1088,12 @@ QJsonArray GooglePeople::Url::jsonValuesForContact(const QContact &contact, bool
 {
     QJsonArray array;
     const QList<QContactUrl> details = contact.details<QContactUrl>();
+    if (!detailListChanged(details, hasChanges)) {
+        return array;
+    }
 
     for (const QContactUrl &detail : details) {
-        if (!shouldAddDetailChanges(detail, hasChanges)) {
+        if (isDeletedDetail(detail)) {
             continue;
         }
         QJsonObject url;
