@@ -57,6 +57,7 @@ private:
     void requestResource(int accountId, const QString &accessToken, const QString &onedriveResource = QString());
     void requestNextLink(int accountId, const QString &accessToken, const QString &nextLink, bool isDefaultResource);
     void requestThumbnail(int accountId, const QString &photoId, const QString &thumbnailUrl);
+    void startQueuedThumbnails();
     static QString thumbnailFilePath(const QString &photoId, const QString &mimeType);
 
 private Q_SLOTS:
@@ -122,6 +123,14 @@ private:
     QMap<QString, QSet<QString> > m_serverAlbumImageIds;
     QStringList m_removedImages;
     QMap<QString, QString> m_thumbnailFiles; // photoId -> cached thumbnail file to record
+
+    struct ThumbnailRequest {
+        int accountId;
+        QString photoId;
+        QString thumbnailUrl;
+    };
+    QList<ThumbnailRequest> m_queuedThumbnails;
+    int m_activeThumbnailRequests = 0;
 
     QString m_userId;
     QString m_userDisplayName;
